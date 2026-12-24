@@ -57,17 +57,39 @@ Kimi Code 内置的插件包机制（`kimi.plugin.json`）**只支持打包 Skil
 
 所以本项目做的是 **Kimi Code 桌面端的定制补丁 / 定制客户端**，不能作为一个空壳 `kimi.plugin.json` 放进 `/plugins` 里用（硬放进去只会显示一个什么效果都没有的插件）。
 
-请按下面三种正确方式任选一种载入使用：
+请按下面几种正确方式任选一种载入使用（**已经装了官方 Kimi Code 1.7.2 的人，直接用「方式 A」**）：
 
-| 你的情况 | 推荐方式 | 操作成本 |
-| --- | --- | --- |
-| 只想装上直接用（Windows 用户） | **方式 1：下载 Releases 预编译安装包** | 下载 → 双击安装，1 分钟搞定 |
-| 不想覆盖已装的官方桌面版 | **方式 2：免安装 zip 绿色版** | 下载解压 → 双击运行，删除目录即卸载 |
-| 想审查代码 / 自己编译 / 其他平台 | **方式 3：把源码补丁打到官方源码自行构建** | 打补丁 + 跑一键构建脚本 |
+| 你的情况 | 推荐方式 | 下载体积 | 操作成本 |
+| --- | --- | --- | --- |
+| **电脑上已经有官方 Kimi Code 1.7.2（最常见）** | **方式 A：插件覆盖包（只换 2 个资源文件，不重装客户端）** | **约 18 MB** | 解压 → 双击 `INSTALL.bat`，10 秒搞定，可一键还原 |
+| 没装过 / 不想动官方安装目录 | **方式 B：下载完整定制客户端**（安装包或免安装 zip） | 141 MB / 194 MB | 安装或解压运行 |
+| 想审查代码 / 自己编译 / 其他平台 | **方式 C：把源码补丁打到官方源码自行构建** | 补丁 184 KB | 打补丁 + 跑一键构建脚本 |
 
 ---
 
-### 方式 1：下载 Releases 预编译安装包（推荐，装上即生效）
+### 方式 A：插件覆盖包（已经装了官方 Kimi Code 1.7.2 的人用这个，推荐）
+
+**它只替换你已有官方 Kimi Code 里的两个已编译资源文件**（`resources/app.asar` 和 `resources/desktop-dist`），**不需要重装 141 MB 的 Kimi Code**，也不动你的登录态、历史会话、模型设置。
+
+1. 打开 [Releases 页面](https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/latest)，下载
+   **`KimiCode-PromptOptimizer-Plugin-1.7.2.zip`**（约 **18 MB**）。
+2. **完全退出 Kimi Code**（注意托盘图标 → 右键 → 退出）。
+3. 把 zip **全部解压**到任意目录（不要在压缩软件里直接双击运行），然后双击目录里的 **`INSTALL.bat`**。
+   - 脚本会自动查找你的 Kimi Code 安装目录、校验版本确实是官方 1.7.2 原版、把官方文件备份到 `resources\prompt-optimizer-backup\` 后再覆盖。
+   - 找不到目录时手动指定：`INSTALL.bat -InstallDir "D:\你的\Kimi Code 安装目录"`。
+   - Windows 弹出“无法验证发布者”提示时点「仍要运行」即可（脚本无联网、无后台行为，`.bat` 与 `.ps1` 都是纯文本可自行查看）。
+4. 重新打开 Kimi Code，输入框底部出现 **「✨ 智能」「● 自动」「优化」** 三个胶囊按钮即生效。
+5. **还原官方版**：退出 Kimi Code，双击同目录下的 **`RESTORE-OFFICIAL.bat`**，从自动备份恢复官方原版文件。
+   - 如果备份目录被删，用官方 1.7.2 安装包覆盖安装一次也能回到官方版（聊天记录与登录态不受影响）。
+
+> 适用版本与注意：本覆盖包**严格适配官方 Kimi Code 1.7.2**，安装脚本会校验目标机器的版本号与 `app.asar` 原始哈希，**版本不符（例如已升级到 1.8.0）会拒绝覆盖**，不会弄坏客户端。Kimi Code 自动更新后本插件会失效变回官方界面，这是正常现象；需要重新构建对应新版本的覆盖包。
+> 原理：官方 1.7.2 客户端没有开启 Electron 的 asar 完整性校验（`EnableEmbeddedAsarIntegrityValidation = 0`），因此替换这两个资源文件可以正常工作（已实测通过）。
+
+---
+
+### 方式 B：下载完整定制客户端（没装过官方版的用这个）
+
+#### 方式 B1：Releases 预编译安装包（装上即生效）
 
 1. 打开本仓库的 Releases 页面：
    **<https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/latest>**
@@ -81,11 +103,11 @@ Kimi Code 内置的插件包机制（`kimi.plugin.json`）**只支持打包 Skil
    - 要么直接点一下「优化」按钮立刻优化。
    - 优化只改输入框文字，**绝不会替你按发送**。
 
-> **关于 Windows 蓝色拦截提示（SmartScreen）**：安装包没有购买商业代码签名证书，首次运行若弹出「Windows 已保护你的电脑」，点击 **「更多信息」→「仍要运行」** 即可。不放心预编译包的用户可以直接用 [方式 3](#方式-3把补丁载入官方源码自行构建) 自己审查补丁并从官方源码编译。
+> **关于 Windows 蓝色拦截提示（SmartScreen）**：安装包没有购买商业代码签名证书，首次运行若弹出「Windows 已保护你的电脑」，点击 **「更多信息」→「仍要运行」** 即可。不放心预编译包的用户可以直接用 [方式 C](#方式-c把补丁载入官方源码自行构建) 自己审查补丁并从官方源码编译。
 
 ---
 
-### 方式 2：免安装 zip 绿色版（不覆盖官方安装）
+#### 方式 B2：免安装 zip 绿色版（不覆盖官方安装）
 
 1. 从同一个 [Releases 页面](https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/latest) 下载 `KimiCode-1.7.2-win-x64-portable.zip`（约 194 MB）。
 2. 退出官方 Kimi Code，把 zip 解压到任意目录（建议非 C 盘）。
@@ -101,7 +123,7 @@ Kimi Code 内置的插件包机制（`kimi.plugin.json`）**只支持打包 Skil
 
 ---
 
-### 方式 3：把补丁「载入」官方源码自行构建
+### 方式 C：把补丁「载入」官方源码自行构建
 
 适合想自己看代码、改参数，或者不使用预编译包的用户。
 
@@ -288,11 +310,21 @@ bash scripts/revert-patch.sh /path/to/kimi-code
 │   └── screenshot-composer.png                # 输入框与倒计时按钮特写
 ├── patches/
 │   └── kimi-code-prompt-optimizer.patch       # 完整 git 补丁（19 改 + 12 新 = 31 文件）
+├── plugin-overlay/                            # 方式 A 插件覆盖包的安装/还原脚本源文件（透明可审查）
+│   ├── INSTALL.bat / install.ps1              # 自动定位、版本+哈希双校验、备份原文件后覆盖
+│   ├── RESTORE-OFFICIAL.bat / restore.ps1     # 一键从备份还原官方 1.7.2 原版文件
+│   └── 使用说明.txt                           # 覆盖包内说明（含原理与限制）
 └── scripts/
     ├── apply-patch.sh / .bat                  # 应用补丁脚本（幂等、带冲突检查）
     ├── revert-patch.sh / .bat                 # 安全回滚脚本（防误删手工改动）
     └── build-desktop.sh / .bat                # 一键从官方源码克隆、打补丁、构建 Windows 安装包
 ```
+
+### 方式 A 覆盖包的原理（下载体积只有 18 MB 的原因）
+
+- 官方 1.7.2 的 `resources/app.asar` 与本插件版只差 `out/main.cjs`、`out/preload.cjs` 两处（后端 prompt-optimization 路由注册），`resources/desktop-dist/` 是带三按钮/明细/还原的渲染层产物。
+- `Kimi Code.exe` 的 Electron fusebox 里 `EnableEmbeddedAsarIntegrityValidation = 0`、`OnlyLoadAppFromAsar = 0`（已从 exe fuse 字节确认），没有开启 asar 完整性校验，所以只替换 `app.asar` + `desktop-dist` 就能正常生效——已用官方 1.7.2 解包副本完整实测：覆盖后启动插件出现，`RESTORE-OFFICIAL.bat` 可还原。
+- 安装脚本只接受「官方 1.7.2 原版 app.asar 哈希 `d7f4c28a…`」的目标，重复安装会提示已装过，文件被动过会拒绝覆盖，避免弄坏已有客户端；官方升级到 1.8.0 后自动失效（脚本会校验版本号拒绝覆盖）。
 
 ### 技术链路
 
