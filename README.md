@@ -1,380 +1,312 @@
 # Kimi Code 桌面端「提示词优化器」（Prompt Optimizer for Kimi Code Desktop）
 
-> **在 Kimi Code 桌面端输入提示词后，30 秒无继续输入，自动用当前会话模型优化并补充到输入框；也可手动一键优化。支持「智能 / 补充 / 重写」三种模式、一键还原、`Ctrl+Z` 单次撤销、`Esc` 取消，绝不自动发送。**
+> **适用对象**：**Kimi Code 官方桌面端 Desktop**（Windows Electron 应用，进程名 `Kimi Code.exe`），**不是 VS Code 扩展**。
 
-> **适配对象说明**：本项目适配的是 **Kimi Code 官方桌面客户端（Kimi Code Desktop，Electron 应用，`Kimi Code.exe`）**，基于官方开源仓库 [`MoonshotAI/kimi-code`](https://github.com/MoonshotAI/kimi-code)（版本 **1.7.2**，基线 commit `33e51cc68f9a2ed4e019ea5d4fcd4088dc2abff7`）源码定制。
-> **不是 VS Code 扩展，也不修改 `apps/vscode`。** 官方仓库是一个 monorepo（同时包含 `apps/desktop` 桌面端和 `apps/vscode` 扩展目录），本项目所有改动都在桌面端共用的 `packages/` 与 `apps/desktop` 运行链路里。
+## ⚠️ 重要提醒（旧版用户请先读这里）
 
-## 效果预览（Kimi Code 桌面端真实运行截图）
+本仓库早期发布的 **「18 MB 插件覆盖包」(`KimiCode-PromptOptimizer-Plugin-1.7.2.zip`)、「定制安装包」(`KimiCode-1.7.2-win-x64.exe`)、「免安装包」(`KimiCode-1.7.2-win-x64-portable.zip`) 以及 1.7.2 源码补丁**，都是把插件代码编译进 **1.7.2** 的程序文件（`app.asar` / `desktop-dist`）里：
 
-> 以下全部截图均来自打包后的 **Kimi Code 桌面端（`Kimi Code.exe`）真实运行窗口**（标题栏 `Kimi Code`、主标志 `KIMI〈Code〉`），在干净的隔离环境（未登录任何账号，无隐私数据）中截取。
-> 其中「优化完成回填」的几张图，演示文案通过拦截本地 `/prompt-optimization` 接口模拟模型返回，**输入框 diff 回填、摘要提示条、明细标签展开、「还原原文」等全部界面与编辑器链路均为客户端真实逻辑运行结果**（未联网调用模型）。
+- 装上以后客户端跑的就是 1.7.2 代码，**版本被锁死在 1.7.2**；
+- 官方升级后新文件会把插件**顶掉失效**，不升级又一直停在旧版。
 
-### 1. 智能模式（smart）优化完成并自动回填后
-
-输入原稿：
-`帮我看看登录接口为什么响应慢，顺便把超时和报错处理也加上`
-
-AI 优化后直接回填到输入框（不发送），上方出现摘要提示条与「还原原文」，展开「明细」可看到每一处改动属于 **补充 / 重写 / 新增**：
-
-![智能模式优化回填与明细展开](docs/screenshot-smart-applied.png)
-
-整窗效果（完整 Kimi Code 桌面端主窗口 + 优化回填后的输入框）：
-
-![Kimi Code 桌面端智能模式优化完成整窗图](docs/screenshot-smart-applied-window.png)
-
-### 2. 补充模式（append）：原文一字不改，只在末尾追加
-
-工具栏模式胶囊切到 **「补充」** 后，原文完整保留在第一行，模型认为需要补充的排查范围、超时参数、错误码规范和验收标准自动追加在下方：
-
-![补充模式：保留原文并在末尾追加](docs/screenshot-append-applied.png)
-
-### 3. 重写模式（rewrite）：按结构整段重写
-
-工具栏模式胶囊切到 **「重写」**（胶囊变蓝高亮）后，整段重写为带量化目标、分点要求和验收标准的结构化任务说明：
-
-![重写模式：整段结构化重写](docs/screenshot-rewrite-applied.png)
-
-> 三种模式回填后都可以 **点「还原原文」一键拿回优化前的原稿**，或者在刚优化完还没继续打字时按一次 **`Ctrl+Z`** 撤销整次优化；按 **`Esc`** 可取消正在进行的优化，**绝不自动发送**。
-
-### 4. 30 秒无输入自动倒计时
-
-![Kimi Code 桌面端整体效果](docs/screenshot-desktop.png)
-
-输入提示词后底部工具栏「自动」胶囊上出现实时秒数倒计时（下图 `28` 表示距离自动优化还剩 28 秒，每敲一个字都会重新从 30 秒计起）：
-
-![输入框工具栏倒计时特写](docs/screenshot-composer.png)
+**现在已全部被「外挂式（External）」取代。** 外挂式**不修改官方安装目录里的任何一个字节**，官方版本号保持原样、官方自动更新/手动升级完全不受影响，并且**已在官方原版 1.7.2 和 1.8.0（撰写时上游最新桌面版 `kimi-code-desktop@1.8.0`）真机实测通过**。
 
 ---
 
-## 一、怎么安装 / 怎么「载入」这个插件
+## 一、唯一推荐：外挂式（External）下载与使用
 
-### 先说明：为什么不能直接用 `/plugins install` 载入？
+### 1. 下载（只有约 29 KB）
 
-很多人第一反应是放到 Kimi Code 的 `/plugins` 插件管理器里安装。这里要如实说明：
+- **直接下载 zip**：<https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/download/v2.0.0-external.1/KimiCode-PromptOptimizer-External.zip>
+- **Release 发布页（含效果图附件与说明）**：<https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/tag/v2.0.0-external.1>
+- **zip SHA256**：`7e335b0dd0587537dac697eb648786a1bc591593705be71768467effe88e1aaa`
 
-Kimi Code 内置的插件包机制（`kimi.plugin.json`）**只支持打包 Skills（技能）、Agents、自定义斜杠命令、Hooks、MCP servers 和系统提示词注入**。官方插件文档与源码（`manifest.ts`）明确写了 `inject`、`tools` 等运行时注入字段**不支持、会被忽略**——**原生插件没有改桌面端输入框 UI、加工具栏按钮、监听输入框空闲或局部回填文本的接口**。
+zip 解压后得到一个文件夹 `KimiCode-PromptOptimizer-External/`，里面只有 6 个纯文本脚本/说明文件（外加 1 个内部校验清单）：
 
-所以本项目做的是 **Kimi Code 桌面端的定制补丁 / 定制客户端**，不能作为一个空壳 `kimi.plugin.json` 放进 `/plugins` 里用（硬放进去只会显示一个什么效果都没有的插件）。
+| 文件 | 作用 |
+| --- | --- |
+| `启动提示词优化.bat` | **日常使用入口**。双击它启动/接管官方 Kimi Code 并注入优化工具条，带状态日志窗口 |
+| `后台静默启动.vbs` | 无窗口静默启动（带 `-RestartExisting`，若已运行未开调试端口的客户端会直接优雅重启，不强杀） |
+| `停止插件守护.bat` | 停止后台守护补注入（**不会关闭也不影响已打开的 Kimi Code**） |
+| `launcher.ps1` | 启动与守护核心（Windows 自带 PowerShell 5.1 即可运行，**零第三方依赖**） |
+| `inject.js` | 注入到页面的提示词优化界面与调用逻辑（源码完全公开可读） |
+| `使用说明.txt` | 更详细的中文使用说明、防误伤设计与常见问题 |
 
-请按下面几种正确方式任选一种载入使用（**已经装了官方 Kimi Code 1.7.2 的人，直接用「方式 A」**）：
+> **前置条件**：你的电脑里**已经正常安装了官方 Kimi Code 桌面端**。本包**不包含也不分发** Kimi Code 客户端本体——因为根本不需要换客户端，直接用你自己的官方原版！
 
-| 你的情况 | 推荐方式 | 下载体积 | 操作成本 |
-| --- | --- | --- | --- |
-| **电脑上已经有官方 Kimi Code 1.7.2（最常见）** | **方式 A：插件覆盖包（只换 2 个资源文件，不重装客户端）** | **约 18 MB** | 解压 → 双击 `INSTALL.bat`，10 秒搞定，可一键还原 |
-| 没装过 / 不想动官方安装目录 | **方式 B：下载完整定制客户端**（安装包或免安装 zip） | 141 MB / 194 MB | 安装或解压运行 |
-| 想审查代码 / 自己编译 / 其他平台 | **方式 C：把源码补丁打到官方源码自行构建** | 补丁 184 KB | 打补丁 + 跑一键构建脚本 |
+### 2. 三步开始使用
+
+1. **解压**：把 `KimiCode-PromptOptimizer-External.zip` 完整解压到任意文件夹（例如 `D:\Tools\KimiCode-PromptOptimizer-External\`）。不要只解压单个文件出来跑。
+2. **启动**：双击文件夹里的 **`启动提示词优化.bat`**。
+   - 会自动从注册表卸载项、默认安装目录、运行中的进程里找到官方 `Kimi Code.exe`；找不到会弹窗让你选一次（选好后记住，下次不再问）。
+   - 如果 Kimi Code 已经在运行但没开调试端口，会问你是否重启一次（回车默认是）：
+     - 采用正常关闭窗口的方式优雅退出，**绝不强杀进程**；若优雅关闭超时（比如有任务正在跑或弹窗没确认），会**直接取消本次启动并保留你正在运行的客户端**，绝不强制结束。
+   - 看到日志 **`已注入提示词优化到窗口`** 即成功。黑色日志窗口可以最小化，**别关**（关掉它只是停止后续刷新补注入，不关闭软件）。
+3. **使用**：打开任意会话或新对话，输入框下方会出现工具条 **「提示词优化」**。
+
+> - 想彻底无窗口：以后日常改用 **`后台静默启动.vbs`**（或右键 `启动提示词优化.bat` →「发送到 → 桌面快捷方式」，用它代替官方图标启动）。
+> - 想临时用纯官方版不带插件：**直接双击你原来的官方 Kimi Code 图标**即可，和没装本插件一模一样。
+
+### 3. 工具条功能与三种模式
+
+| 控件 | 功能 |
+| --- | --- |
+| **智能 / 补充 / 重写** | 切换优化模式（自动记忆）：<br>· `smart` 智能：逐句判断，该补充的补充、该重写的重写<br>· `append` 补充：尽量保留你的原句，在末尾补充目标、约束、边界条件与验收标准<br>· `rewrite` 重写：按清晰结构整段重写提示词 |
+| **立即优化**（优化中变 **取消**） | 立即用当前会话的模型跑一次优化；进行中可点「取消」或按 **`Esc`** 中止 |
+| **自动开 / 自动关** | 开关「空闲自动优化」。开启后，停止输入达到设定秒数就自动优化 |
+| **30s**（输入时显示倒计时，如 `25s 后自动`） | 点击在 `15 / 30 / 60 / 120` 秒之间循环切换空闲秒数（也可用启动参数 `-IdleSeconds` 指定初始值） |
+| **还原** | 一键恢复本次优化前的原文。只在「刚优化完且你还没继续改动」时出现，一旦你继续打字会自动隐藏，防止覆盖你的手改 |
+
+- **撤销**：回填走的是 ProseMirror 原生 `insertText` 输入事务，所以 **按一次 `Ctrl+Z` 就能单次撤销回原文**（与点「还原」等价，二选一即可）。
+- **明细面板**：优化完成后展示「补充 / 新增 / 修改」要点与结果说明，可点「明细(n) / 收起明细」展开折叠，或点 `×` 关闭。
+- **取消与透传**：优化进行中按 `Esc` = 取消本次优化并清理临时会话，原文不动；平时（未在优化时）按 `Esc` 完全透传给官方页面原生处理，不拦截。
+
+### 4. 防误伤与安全护栏（为什么放心用）
+
+- **绝不自动发送**：只修改输入框草稿文本，从不点击发送按钮、从不模拟回车发送；结果永远停在输入框里等你确认。
+- **临时会话零污染主会话**：
+  - 优化草稿时借用的是官方本地 `/api/v1` 接口，在独立临时会话里跑，**绝不往你当前聊天会话里发消息**，不污染主会话上下文、历史和标题。
+  - 临时会话带 `permission_mode: 'manual'` 与 `plan_mode: false`（禁止自动执行任何工具；若模型试图请求工具/交互权限，插件立即报错并取消清理，绝不代点批准）。
+  - 以 `x-kimi-caller-client-kind: 'vscode'` 请求头创建，对桌面端侧边栏隐藏；用完无论成功、失败、超时还是 `Esc` 取消，都会在 `finally` 中调用 `:cancel` + `:delete` **把临时会话从服务端彻底删除**（还有失败补删队列兜底）。实测结束后服务端会话列表 `total: 0`。
+- **自动鉴权、不碰你的密钥**：请求由页面发往官方本地回环服务（强制校验 `127.0.0.1` 且 `http:`），鉴权 `Authorization: Bearer` 由**官方主进程自己的网络注入逻辑**自动附带。插件不读取、不打印、不上传你的 Token，草稿也只发给本机 `127.0.0.1` 官方服务，绝不外发到第三方。
+- **只读工作区，不擅自注册目录**：插件只读取当前会话/已有工作区信息；如果新对话页还没关联项目目录，会明确提示「未找到当前工作区」并保留原文，**绝不会擅自调用接口把你的目录注册进工作区列表**。
+- **其它细节保护**：
+  - 中文输入法拼音选词（composition）期间不计时、不触发；
+  - 窗口不可见（最小化/切到别的窗口）时不自动触发，切回来重新给满空闲秒数；
+  - 同一段优化后的文本不会反复自动优化（防循环死触发）；
+  - 模型生成期间你继续打字，本次结果不会硬盖上去，而是在明细面板提供「填入优化结果」按钮由你决定；
+  - 优化回填与输入监听采用「同步写入标志 + 预期文本比对」，不会吞掉你刚敲下的第一个字。
+
+### 5. 官方版本更新怎么办？（核心诉求）
+
+**正常更新，什么都不用顾虑：**
+
+- 客户端弹更新提示就直接点更新，或者去官方渠道下载新版安装包直接覆盖安装——**安装程序校验和替换的都是 100% 官方原版文件，绝不会因为本插件而报错、回滚或锁版本**。
+- 版本号始终显示官方真实版本（例如 `1.8.0`），插件不会改版本号、也不会伪造版本信息。
+- **唯一要注意的小动作**：官方更新程序重启客户端时，拉起的是官方原版快捷方式（不带 `--remote-debugging-port` 调试参数）。本守护检测到由它启动的客户端退出且 60 秒无调试目标后，会**自动干净退出，不留僵尸黑窗口**。
+  → 所以**官方更新完成后，再双击一次「启动提示词优化.bat」（或「后台静默启动.vbs」）即可**在新版本上继续用优化器。
+- 如果未来某个官方大版本改了输入框 DOM 结构：插件匹配不到 `.ProseMirror` / 输入容器时会**自动隐藏工具条**，绝不弹报错窗、绝不影响官方软件本身的使用。
+
+### 6. 如何卸载 / 停用外挂式
+
+因为**官方安装目录从头到尾没有被修改过**，卸载极其干净：
+
+1. 双击 `停止插件守护.bat`（或直接关掉守护黑窗口 / 在窗口里按 `Ctrl+C`）。已打开的 Kimi Code 完全不受影响，继续使用。
+2. 刷新一下 Kimi Code 窗口（或重启一次官方客户端），界面上的工具条和注入脚本就彻底消失了。
+3. 删除解压出来的 `KimiCode-PromptOptimizer-External` 整个文件夹，完事。
+   - 文件夹里的 `config.json`（如果你运行过）只是记录了官方 `Kimi Code.exe` 的路径，删掉文件夹即一并清除，没有任何注册表残留或服务残留。
 
 ---
 
-### 方式 A：插件覆盖包（已经装了官方 Kimi Code 1.7.2 的人用这个，推荐）
+## 二、效果预览（官方客户端真实运行截图）
 
-**它只替换你已有官方 Kimi Code 里的两个已编译资源文件**（`resources/app.asar` 和 `resources/desktop-dist`），**不需要重装 141 MB 的 Kimi Code**，也不动你的登录态、历史会话、模型设置。
+以下 4 张均截自**未改动任何官方文件的外挂式运行环境**（工具条、三种模式、明细面板、自动开、还原、倒计时全部为真实客户端运行效果）。
 
-1. 打开 [Releases 页面](https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/latest)，下载
-   **`KimiCode-PromptOptimizer-Plugin-1.7.2.zip`**（约 **18 MB**）。
-2. **完全退出 Kimi Code**（注意托盘图标 → 右键 → 退出）。
-3. 把 zip **全部解压**到任意目录（不要在压缩软件里直接双击运行），然后双击目录里的 **`INSTALL.bat`**。
-   - 脚本会自动查找你的 Kimi Code 安装目录、校验版本确实是官方 1.7.2 原版、把官方文件备份到 `resources\prompt-optimizer-backup\` 后再覆盖。
-   - 找不到目录时手动指定：`INSTALL.bat -InstallDir "D:\你的\Kimi Code 安装目录"`。
-   - Windows 弹出“无法验证发布者”提示时点「仍要运行」即可（脚本无联网、无后台行为，`.bat` 与 `.ps1` 都是纯文本可自行查看）。
-4. 重新打开 Kimi Code，输入框底部出现 **「✨ 智能」「● 自动」「优化」** 三个胶囊按钮即生效。
-5. **还原官方版**：退出 Kimi Code，双击同目录下的 **`RESTORE-OFFICIAL.bat`**，从自动备份恢复官方原版文件。
-   - 如果备份目录被删，用官方 1.7.2 安装包覆盖安装一次也能回到官方版（聊天记录与登录态不受影响）。
+> **诚实说明**：测试所用环境未登录模型账号，因此截图里模型返回的文字内容是测试时通过 CDP 拦截注入的**模拟模型输出**（所以文字里标有「模拟模型 / 模拟」字样）。界面挂载、按钮交互、回填、撤销、取消、自动触发与防自动发送均为真实运行验证；真实官方服务端会话生命周期见第五节测试报告。
 
-> 适用版本与注意：本覆盖包**严格适配官方 Kimi Code 1.7.2**，安装脚本会校验目标机器的版本号与 `app.asar` 原始哈希，**版本不符（例如已升级到 1.8.0）会拒绝覆盖**，不会弄坏客户端。Kimi Code 自动更新后本插件会失效变回官方界面，这是正常现象；需要重新构建对应新版本的覆盖包。
-> 原理：官方 1.7.2 客户端没有开启 Electron 的 asar 完整性校验（`EnableEmbeddedAsarIntegrityValidation = 0`），因此替换这两个资源文件可以正常工作（已实测通过）。
+### 1. 智能模式（smart）+ 展开明细面板
 
----
+![智能模式与明细面板](docs/external-smart-details.png)
 
-### 方式 B：下载完整定制客户端（没装过官方版的用这个）
+### 2. 智能模式紧凑视图（明细收起，工具条贴输入框下方）
 
-#### 方式 B1：Releases 预编译安装包（装上即生效）
+![智能模式紧凑视图](docs/external-smart-compact.png)
 
-1. 打开本仓库的 Releases 页面：
-   **<https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/latest>**
-2. 下载 `KimiCode-1.7.2-win-x64.exe`（约 141 MB）。
-3. **先退出正在运行的官方 Kimi Code 桌面端**，然后双击运行该安装包。
-   - 它的应用 ID 与官方正式版一致（`com.kimi.code.desktop`），会直接覆盖升级官方 1.7.2，**保留你的登录状态、历史会话和模型设置**。
-4. 打开 Kimi Code 桌面端，进入任意会话（或新建会话）。
-5. **确认已载入成功**：看输入框底部工具栏，出现 **「✨ 智能」「● 自动」「优化」** 三个按钮就是生效了。
-6. **试一下**：在输入框输入一句需求（至少 8 个字，例如 `帮我看看登录接口为什么慢`），**不要按回车**：
-   - 要么等着「自动」按钮上的倒计时从 30 秒归零，它会自动调用你当前选中的模型优化并回填；
-   - 要么直接点一下「优化」按钮立刻优化。
-   - 优化只改输入框文字，**绝不会替你按发送**。
+### 3. 补充模式（append）回填效果
 
-> **关于 Windows 蓝色拦截提示（SmartScreen）**：安装包没有购买商业代码签名证书，首次运行若弹出「Windows 已保护你的电脑」，点击 **「更多信息」→「仍要运行」** 即可。不放心预编译包的用户可以直接用 [方式 C](#方式-c把补丁载入官方源码自行构建) 自己审查补丁并从官方源码编译。
+![补充模式回填效果](docs/external-append.png)
+
+### 4. 自动模式：空闲触发后自动回填（未发送，留在输入框）
+
+![自动模式回填效果](docs/external-auto.png)
 
 ---
 
-#### 方式 B2：免安装 zip 绿色版（不覆盖官方安装）
+## 三、实现原理与「为什么这次绝对不锁版本」
 
-1. 从同一个 [Releases 页面](https://github.com/asf9sf/kimi-code-prompt-optimizer/releases/latest) 下载 `KimiCode-1.7.2-win-x64-portable.zip`（约 194 MB）。
-2. 退出官方 Kimi Code，把 zip 解压到任意目录（建议非 C 盘）。
-3. 双击解压目录里的 `Kimi Code.exe` 运行，输入框出现三个胶囊按钮即成功。
-4. **卸载**：退出程序后直接删除整个解压目录即可。
+### 对比：旧方案 vs 新外挂式
 
-> 注意：免安装版与官方版共用同一个 Electron 用户配置目录（登录态互通）。**请不要同时运行官方版和本定制版**。
-
-### 如何卸载 / 恢复到官方原版？
-
-- 直接用官方原版 Kimi Code 1.7.2 安装包重新安装覆盖一次即可（个人数据与登录不受影响）。
-- 官方原版下载地址：<https://www.kimi.com/code> 或官方仓库 Release。
-
----
-
-### 方式 C：把补丁「载入」官方源码自行构建
-
-适合想自己看代码、改参数，或者不使用预编译包的用户。
-
-#### 前置环境
-
-- Windows（本文脚本针对 Windows；核心补丁代码本身跨平台，但 Mac/Linux 未实测）
-- **Git for Windows**（自带 `git.exe` 与 `bash.exe`）
-- **Node.js >= 24.16** 与 **pnpm 10.33.0**
-- 不需要 MSVC C++ 编译器（`node-pty` 自带 N-API 预编译原生模块，一键脚本会自动跳过需要 MSVC 的截图浮层辅助程序）
-
-#### 3.1 手动用 `git apply` 载入补丁
-
-```bash
-# 1) 克隆官方源码并切到本补丁验证过的基线 commit（务必切到这个 commit，其他版本可能有冲突）
-git clone https://github.com/MoonshotAI/kimi-code.git
-cd kimi-code
-git checkout 33e51cc68f9a2ed4e019ea5d4fcd4088dc2abff7
-
-# 2) 下载补丁并应用（二选一）
-# 方法 A：直接下载本仓库补丁文件
-curl -L -o kimi-code-prompt-optimizer.patch \
-  https://raw.githubusercontent.com/asf9sf/kimi-code-prompt-optimizer/main/patches/kimi-code-prompt-optimizer.patch
-git apply --check kimi-code-prompt-optimizer.patch
-git apply kimi-code-prompt-optimizer.patch
-
-# 方法 B：clone 本仓库后使用带幂等与冲突保护的脚本（Windows CMD 下也可运行 scripts\apply-patch.bat）
-bash /path/to/kimi-code-prompt-optimizer/scripts/apply-patch.sh "$(pwd)"
-```
-
-#### 3.2 载入后怎么跑起来（两种选择）
-
-**选择 A：开发模式直接运行桌面端（免打包，适合先试用）**
-
-> 注意：不要直接跑 `pnpm run dev`——它的 `predev` 钩子会用 MSVC `cl.exe` 编译截图辅助工具，没装 Visual Studio C++ 工具链的机器会失败。请按下面命令直接跑底层 dev 脚本：
-
-```bash
-# 在 kimi-code 仓库根目录执行（--ignore-scripts 避免原生模块重编）
-pnpm install --frozen-lockfile --ignore-scripts
-cd apps/desktop
-
-# 手动补齐 Electron 二进制与内置 windows-bash（ignore-scripts 跳过了它们的下载脚本）
-node node_modules/electron/install.js
-node scripts/prepare-windows-bash.mjs
-
-# 启动开发模式桌面端（自动起 vite 渲染层 + tsdown 主进程 + Electron 窗口）
-node scripts/dev.mjs
-```
-
-如果 Electron 窗口里输入框下方能看到「智能 / 自动 / 优化」，就说明补丁已经成功载入运行。
-
-**选择 B：一键打包成 Windows 安装包（全自动处理依赖、缓存、打补丁）**
-
-本仓库自带的 `scripts/build-desktop.sh` / `.bat` 会自动：克隆官方源码到非 C 盘目录 → 切到基线 commit → 打补丁 → 准备 Node24/pnpm/Electron/内置 bash → 跳过需要 MSVC 的组件 → 打包 NSIS 安装包。
-
-在 CMD / PowerShell 或 Git Bash 中运行（clone 本仓库后）：
-
-```bat
-REM CMD / PowerShell（双击或命令行运行均可）
-scripts\build-desktop.bat
-```
-
-```bash
-# Git Bash
-bash scripts/build-desktop.sh
-```
-
-常用环境变量（均有非 C 盘默认值，且脚本强制拒绝 C 盘路径）：
-
-| 变量 | 默认值 | 说明 |
+| 维度 | 旧版（18 MB 覆盖包 / 定制安装包 / 免安装包 / 源码补丁） | **新版外挂式（v2.0.0-external，唯一推荐）** |
 | --- | --- | --- |
-| `KIMI_SRC_DIR` | `F:/jubensha2/src/kimi-code-prompt-opt` | 官方源码克隆/构建目录（非 C 盘） |
-| `KIMI_BUILD_CACHE` | `F:/jubensha2/.cache/kimi-prompt-opt-build` | 所有依赖、pnpm store、Electron 缓存、`TEMP/TMP` 根目录（非 C 盘） |
-| `WIN_TARGETS` | `nsis` | electron-builder 打包目标，例如设为 `"nsis zip"` 同时产出 zip |
-| `SKIP_PNPM_INSTALL` | `0` | 依赖已装好且目录不变时设为 `1` 可加速重复打包 |
+| 是否修改官方安装目录 | **是**：替换或打包 `resources/app.asar`、`resources/desktop-dist` | **否**：官方目录零写入、零替换 |
+| 软件版本号 | 变成编译基线 `1.7.2`，装完就锁在 1.7.2 | 保持官方原版版本号，1.7.2、1.8.0 或之后新版都跟随官方 |
+| 官方自动更新 / 升级 | 升级会顶掉插件失效；不升级则一直停在 1.7.2 | **完全不受影响**，升级后重开启动器即可 |
+| 分发体积 | 18 MB ~ 204 MB（甚至分发整个客户端） | **约 29 KB**（不含客户端本体，用用户自己的官方客户端） |
+| 卸载 / 还原 | 需要跑还原脚本从备份恢复文件 | 停止守护 + 删除文件夹即可，**无需还原任何文件** |
+| 运行依赖 | 定制客户端 | 仅 Windows 自带 PowerShell 5.1 + 官方自带 Electron |
 
-打包完成后产物在 `<KIMI_SRC_DIR>/apps/desktop/dist-app/` 下。
-
-#### 3.3 卸载补丁（回滚官方源码）
-
-如果补丁未被手工二次修改，可干净回滚并清除新增文件：
-
-```bash
-bash scripts/revert-patch.sh /path/to/kimi-code
-# 或 CMD: scripts\revert-patch.bat "你的源码路径"
-# 或纯 git 命令（在源码仓库根目录）：git apply -R /path/to/kimi-code-prompt-optimizer.patch
-```
-
-如果打补丁后你又手动改过这些文件导致无法干净反向 apply，回滚脚本会拒绝强滚并给出提示，避免误删你的修改。
-
----
-
-## 二、功能与使用说明
-
-### 1. 输入框工具栏的三个按钮
-
-| 控件 | 默认值 | 说明 |
-| --- | --- | --- |
-| **「✨ 智能」胶囊** | `智能`（smart） | 点击循环切换模式：**智能 → 补充 → 重写**，选择自动记忆 |
-| **「● 自动」胶囊** | 开启 | 点击开关「30 秒无输入自动优化」；开启且计时中时按钮上显示实时倒计时秒数（30 → 1） |
-| **「优化」胶囊** | 可用 | **立即**用当前会话模型优化（不必等 30 秒，关闭自动开关也能手动用）；优化中变为「取消」 |
-
-### 2. 三种优化模式的区别
-
-三种模式都不改变你的核心意图和技术选型、不编造不存在的文件路径/函数名/参数、原样保留 `@文件` 引用、URL、代码片段和命令，输出语言与草稿一致，并且**不会执行或回答你草稿里的指令**（防提示词注入）。
-
-- **智能 `smart`（默认）**：AI **逐句自主判断**每一句怎么处理：
-  - 已经清楚具体的句子 → 一字不改保留；
-  - 方向明确但缺细节的句子 → 句内或紧随其后补充 1~2 个关键约束（不改掉原句主干）；
-  - 含糊、有歧义、前后矛盾的句子 → 整句重写替换为明确可执行的指令；
-  - 整段缺关键要素（如验收标准、验证方式）→ 末尾最多追加 3~4 条简短补充。
-- **补充 `append`**：绝不改写或重排任何原句，只把缺失的背景、约束、边界、验收标准追加 3~5 条到必要位置；原稿已经很完整就直接返回原文。
-- **重写 `rewrite`**：在完整保留意图的前提下重新组织整段语言和结构（自然分段，消除口语重复和歧义）。
-
-### 3. 撤销、还原与明细
-
-- **优化成功后**：输入框上方出现一条结果栏，显示一句话摘要，以及三个操作：
-  - **明细 / 收起**：展开最多 5 条具体改动说明，按 `补充`（句内填充）、`重写`（整句重写）、`新增`（末尾追加）分类标注。
-  - **还原原文**：一键恢复为本次优化前的原文，并设置防循环保护（不会马上又自动改回去）。
-    - 小提醒：如果优化后你又手动加了字，点「还原原文」会整体恢复到优化前的原文。
-  - **×**：只收起提示条，保留优化后的文字。
-- **`Ctrl+Z`**：优化作为一个独立的撤销步写入编辑器历史。刚优化完还没继续打字时，按 **一次 `Ctrl+Z`** 即可一步撤销整次优化。如果你优化后又敲了字，`Ctrl+Z` 会先按正常编辑器逻辑撤销你刚敲的部分。
-- **`Esc` / 「取消」**：优化进行中按 `Esc` 或点「取消」，前端立即中止等待，同时通知后端中断该次模型调用。优化过程中你只要继续敲键盘，也会自动取消在途请求，防止模型结果覆盖你新输入的文字。
-
-### 4. 自动触发规则与防打扰（为什么有时候等 30 秒没反应？）
-
-自动触发必须同时满足以下全部条件：
-
-1. 「自动」开关开着。
-2. 连续 **30 秒没有任何输入**（每敲一个字都会重置为 30 秒重新倒计时）。
-3. 文本去掉首尾空白后 **≥ 8 个字**。
-4. 总长度 **≤ 12,000 字符**。
-5. **不以 `/`（斜杠命令）或 `!`（shell 命令）开头**。
-6. 不在输入法候选组合输入中（拼音还没上屏时不计时，上屏后才重新计 30 秒）。
-7. 输入框上方的 `/` 菜单、`@` 提及菜单、附件菜单等弹窗都没有展开。
-8. 窗口处于可见状态（最小化或切到后台标签页会暂停，切回来重新计 30 秒）。
-9. 位于**主会话输入框**（侧边聊天 Side Chat 不支持，避免打扰子对话），且不处于禁用提交/会话启动中状态。
-10. 不命中防循环保护：
-    - 自动优化成功后，对「原文」和「优化后的文本」都做了指纹记录——只要你手动改回原文或按 `Ctrl+Z` 撤回，不会马上又自动改回去；直到你做出新的修改、切换模式/模型或发送消息后才重新武装。
-    - 点「还原原文」也会写入防循环指纹并清掉倒计时。
-
-**失败不打扰**：自动优化时如果遇到网络抖动、模型超时或返回格式问题，会**静默放弃本次自动优化**，不弹错误条、不修改你的原文。手动点「优化」遇到错误才会在输入框上方显示中文错误原因（如「提示词优化超时，请重试」「模型返回格式无法解析，请重试」）。
-
-### 5. 模型与隐私说明
-
-- **只用当前会话模型**：使用你在 Kimi Code 模型菜单里当前选中的模型，以及软件已有的 provider 登录凭据；不需要另填 API Key 或 Base URL。若指定模型不可用会依次回退到全局默认模型、目录首个别名。
-- **不污染会话**：优化请求是独立的单次模型调用，不创建会话、不写入对话历史、不带任何工具（`tools: []`），日志对请求体做脱敏处理（`sensitive: true`）。
-- 不传自定义 `temperature`；思考档位自动取该模型支持的最低非关闭档（减少等待时间与 token 消耗），输出上限不超过 8192 token。
-- 后端模型调用 deadline 为 **45 秒**，前端 HTTP 超时为 **60 秒**；结果返回前会再次检查你这段时间有没有改过文字或切换会话，有变化则丢弃结果，绝不覆盖你的新输入。
-- 「自动开关」与「模式」保存在浏览器本地存储 `kimi.promptOptimization.settings.v1`，下次启动自动恢复。
-
----
-
-## 三、常见问题（FAQ）
-
-1. **安装后打开没看到「智能 / 自动 / 优化」按钮？**
-   - 先确认当前看的是主会话输入框（不是侧边聊天面板），且官方进程已完全退出后再安装的。
-   - 确认工具栏是否太窄被折叠：把窗口拉宽一点看看。
-2. **为什么敲了字倒计时在走，到 0 却没调用模型？**
-   - 检查是不是少于 8 个字、以 `/` 或 `!` 开头、拼音输入法还在候选中、或者刚才自动优化完你一直没改内容（防循环）。
-3. **提示「当前会话模型不可用，请先在模型菜单中选择模型」？**
-   - 先在输入框附近的模型选择菜单里确认已登录并选中了一个可用模型（例如 Kimi 官方模型），再点「优化」。
-4. **提示「模型返回格式无法解析，请重试」？**
-   - 代码对模型输出做了 JSON 提取与纯文本兜底，并拒绝写入残缺 JSON 片段，偶尔模型输出不稳定时会触发。手动重试一次通常即可；自动模式下遇到会直接跳过不乱写。
-5. **在 VS Code 或 Kimi Code 内置终端里跑 `node scripts/dev.mjs` 报 `bad option` 或启动异常？**
-   - 某些 Electron 系 IDE 的终端会默认注入 `ELECTRON_RUN_AS_NODE=1`，导致 `electron` 被当成 Node 解释器运行。请先清除该变量再启动：
-     - CMD：`set ELECTRON_RUN_AS_NODE=` 然后 `node scripts/dev.mjs`
-     - PowerShell：`Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue` 然后 `node scripts/dev.mjs`
-     - Git Bash：`unset ELECTRON_RUN_AS_NODE` 然后 `node scripts/dev.mjs`
-6. **Mac / Linux 能用吗？**
-   - 本次预编译安装包只提供并实测了 **Windows x64**。补丁改的 `agent-core-v2`、`kap-server`、`app-client`、`app-composer`、`Composer.vue` 都是跨平台代码，Mac/Linux 用户可自行 clone 官方对应 commit 后 `git apply` 补丁并自行构建桌面端（未在 Mac/Linux 实测，遇到问题欢迎提 Issue）。
-7. **官方 Kimi Code 升级新版本后这个补丁还能直接用吗？**
-   - 本补丁严格针对 `v1.7.2`（commit `33e51cc`）编写和测试。官方更新后 `Composer.vue` 等文件如有变动，直接 `git apply` 可能会报冲突。欢迎在本仓库提 Issue 说明版本号。
-
----
-
-## 四、实现原理与仓库结构
+### 外挂式工作链路
 
 ```text
-├── README.md                                  # 本文档
-├── LICENSE                                    # MIT 许可证（含上游 Moonshot AI 版权声明）
-├── SHA256SUMS.txt                             # 仓库内文件 SHA256
-├── docs/
-│   ├── screenshot-desktop.png                 # Kimi Code 桌面端整体运行截图
-│   └── screenshot-composer.png                # 输入框与倒计时按钮特写
-├── patches/
-│   └── kimi-code-prompt-optimizer.patch       # 完整 git 补丁（19 改 + 12 新 = 31 文件）
-├── plugin-overlay/                            # 方式 A 插件覆盖包的安装/还原脚本源文件（透明可审查）
-│   ├── INSTALL.bat / install.ps1              # 自动定位、版本+哈希双校验、备份原文件后覆盖
-│   ├── RESTORE-OFFICIAL.bat / restore.ps1     # 一键从备份还原官方 1.7.2 原版文件
-│   └── 使用说明.txt                           # 覆盖包内说明（含原理与限制）
-└── scripts/
-    ├── apply-patch.sh / .bat                  # 应用补丁脚本（幂等、带冲突检查）
-    ├── revert-patch.sh / .bat                 # 安全回滚脚本（防误删手工改动）
-    └── build-desktop.sh / .bat                # 一键从官方源码克隆、打补丁、构建 Windows 安装包
+启动提示词优化.bat
+        │  调用 Windows 自带 powershell.exe（-ExecutionPolicy Bypass -File launcher.ps1）
+        ▼
+launcher.ps1
+  1. 查找官方 Kimi Code.exe（注册表卸载项 / 默认安装路径 / 运行中进程 / 用户选择一次并记忆）
+  2. 用官方原版 exe 启动：仅附加 --remote-debugging-port=19277 --no-first-run
+     （不加 --user-data-dir，因此用的就是你本人的账号、模型设置与历史会话）
+  3. 通过 CDP（http://127.0.0.1:19277/json/list）只锁定主窗口（kimi_desktop=1 / app://renderer/index.html，
+     明确排除 screenshot/index.html 与 browser-overlay.html 等辅助页面）：
+       - Page.addScriptToEvaluateOnNewDocument（后续新文档自动带）
+       - Runtime.evaluate（当前页面立即生效）
+  4. 每 3 秒守护巡检一次：检测页面刷新或 __KPO_INSTANCE__ 丢失时自动补注入。
+        ▼
+inject.js（运行在官方页面上下文内）
+  · UI：在 .ProseMirror 输入容器下方插入 .kpo-bar 工具条与明细面板。
+  · 上下文：从 location.search 的 kimi_origin 取得官方本地服务地址（强校验 loopback http），
+    从路由 /sessions/{id} 读取当前会话模型（GET /sessions/{id} + POST /sessions/{id}/profile），
+    非会话页回退到默认模型（GET /config 的 default_model）与已存在工作区（GET /workspaces，只读）。
+  · 调模型：POST /api/v1/sessions（agent_config.model + permission_mode=manual，header x-kimi-caller-client-kind: vscode）
+    → PUT /sessions/{tmp}/prompts/{pid}（携带当前模式指令 + <user_draft> 原文）→ POST ...:wait / 轮询 turns。
+    官方主进程 installEmbeddedServerAuthInjection 自动为页面到本地服务的请求注入 Bearer Token。
+  · 清理：finally 内 POST ...:cancel + POST ...:delete，并记录补删队列失败重试。
+  · 回填：pm.focus() + Range.selectNodeContents + document.execCommand('insertText', false, text)
+    （失败兜底重建 <p> + InputEvent），触发官方编辑器与草稿状态同步，支持原生 Ctrl+Z。
 ```
 
-### 方式 A 覆盖包的原理（下载体积只有 18 MB 的原因）
+### 关于 `-RestartExisting`、`-NoLaunch` 等进阶参数
 
-- 官方 1.7.2 的 `resources/app.asar` 与本插件版只差 `out/main.cjs`、`out/preload.cjs` 两处（后端 prompt-optimization 路由注册），`resources/desktop-dist/` 是带三按钮/明细/还原的渲染层产物。
-- `Kimi Code.exe` 的 Electron fusebox 里 `EnableEmbeddedAsarIntegrityValidation = 0`、`OnlyLoadAppFromAsar = 0`（已从 exe fuse 字节确认），没有开启 asar 完整性校验，所以只替换 `app.asar` + `desktop-dist` 就能正常生效——已用官方 1.7.2 解包副本完整实测：覆盖后启动插件出现，`RESTORE-OFFICIAL.bat` 可还原。
-- 安装脚本只接受「官方 1.7.2 原版 app.asar 哈希 `d7f4c28a…`」的目标，重复安装会提示已装过，文件被动过会拒绝覆盖，避免弄坏已有客户端；官方升级到 1.8.0 后自动失效（脚本会校验版本号拒绝覆盖）。
-
-### 技术链路
-
-- **核心优化服务（`packages/agent-core-v2`）**：新增 `promptOptimization` feature，通过 `IProviderCatalogService` 调当前会话模型生成严格 JSON（`optimized` / `summary` / `changes`），带宽容 JSON 提取和防残缺 JSON 的纯文本兜底解析，45 秒 deadline 与取消管理。
-- **本地接口层（`packages/kap-server`）**：新增 `POST /api/v1/prompt-optimization` 和 `POST /api/v1/prompt-optimization/cancel` 两个 REST 接口，客户端 HTTP 断开时自动取消后端模型调用；仅新增接口，`apiLevel` 仍为 2，已同步刷新 `openapi.json` 与契约哈希测试。
-- **客户端控制与 API（`packages/app-core`、`packages/app-client`）**：HTTP 客户端标记 `sensitive: true` 脱敏日志、路由到本地内嵌 server；新增 `createPromptOptimizationController` 状态机（倒计时、IME/弹窗/可见性守卫、竞态与取消、防循环、反向 hunk 还原、localStorage 持久化）。
-- **富文本局部回填（`packages/app-composer`）**：新增基于行的 LCS `computeTextHunks`（纯函数）与 `buildTextHunksTransaction`，通过 ProseMirror 单次事务只替换变化的文本块——未改动的 `@文件` 胶囊保持原 DOM 节点不动；若 hunk 落在 mention 胶囊原子节点内部则整体原子拒绝写入，不写半截；用 `closeHistory` 隔离为一次撤销组支持单次 `Ctrl+Z` 撤回。
-- **界面（`packages/app-components` / `packages/app-i18n`）**：在 `Composer.vue` 工具栏嵌入三个胶囊按钮与结果/明细/错误提示条，支持 `Esc` 取消；内置中英文案，跟随界面语言自动切换。
-
----
-
-## 五、测试与质量验证摘要
-
-全部改动在上游 `33e51cc` 上完成了以下验证：
-
-- **新增测试 87 例全部通过**：核心优化与解析逻辑 34 例、前端 30s 控制器状态机 21 例、文本 hunk 计算 21 例、编辑器事务/撤销重做/胶囊保留 3 例、REST 路由校验与断连取消 8 例。
-- **回归测试**：相关模块共 35 个测试文件合并运行（`--maxWorkers=4 --testTimeout=30000`）**685/685 用例全部通过**。
-  - 注：上游已有的 `packages/app-client/test/client-api.test.ts` 有一条 `await import('../src/client/useKimiWebClient')` 未自定义 timeout（默认 5s），该动态 import 在上游原版冷加载耗时就在 4.3~5.0s 之间。交替 A/B 实测（各 4 轮默认 5s 超时）：未打补丁原版第 1 轮即 5006ms 超时失败（中位数 4571ms），含补丁版 4/4 全过（中位数 4424ms），属上游测试固有边界耗时而非补丁回归；自行跑测试加 `--testTimeout=30000` 即可。
-- **类型检查与门禁**：`agent-core-v2` / `kap-server` / 桌面端主进程 `tsc`、渲染层 `vue-tsc` 均 0 错误；oxlint ratchet 及仓库其余 11 项边界/注释/依赖门禁全部通过。
-- **安装包核验**：已解包检查确认编译产物包含新 REST 路由、渲染层模式代码、`node-pty` 的 `pty.node` 和内置 `windows-bash`，并实际启动桌面端验证了工具栏按钮与 30 秒倒计时功能正常。
-
-### 关于 `screenshot-window-list.exe` 的说明
-
-本次预编译包构建机没有安装 MSVC C++ 工具链，因此未包含上游截图浮层的辅助程序 `screenshot-window-list.exe`（上游对此有日志告警降级）。**它只影响 Windows 截图浮层的原生窗口贴边定位细节，完全不影响提示词优化器、终端、对话等任何功能**。你用自己的机器运行 `scripts/build-desktop` 时，若本机装有 MSVC，脚本会自动编译并打入。
-
----
-
-## 六、SHA256 校验（核对下载的安装包）
-
-下载后可在 PowerShell 执行 `Get-FileHash -Algorithm SHA256 文件路径` 核对以下哈希：
+`launcher.ps1` 支持的完整参数（可直接在 PowerShell 中调用，或传给 `启动提示词优化.bat`）：
 
 ```text
-KimiCode-1.7.2-win-x64.exe
-  sha256: c1ae25c7245697e5c983474347f69ccc60f564e62a398dad186316f68ae51e8f
-
-KimiCode-1.7.2-win-x64-portable.zip
-  sha256: 98d84fd90f31a3066fd889227e13364968c33805b8b4a1791dd867e3b9b8d6ea
-
-kimi-code-prompt-optimizer.patch
-  sha256: f3ba3d833470de040ccc738d0d87cd7b1d5b46972065165b3601b4f7af868ed1
+-ExePath "D:\path\to\Kimi Code.exe"   手动指定官方 exe 路径（优先于自动查找）
+-DebugPort 19277                      调试端口（默认 19277；被占用时可换 19388 等）
+-IdleSeconds 30                       初始空闲秒数（默认 30）
+-Mode smart                           初始模式 smart / append / rewrite（默认 smart）
+-RestartExisting                      已运行的无调试端口客户端直接优雅重启（不弹询问）
+-NoLaunch                             只挂载注入，绝不启动或关闭任何客户端（需目标已开调试端口）
+-Once                                 首次注入成功后守护立即退出（之后页面刷新不再补注入）
+-MaxRunMinutes N                      守护最多运行 N 分钟后自动退出（0 = 不限，默认 0）
+-ExtraArgs "..."                      追加给 exe 的额外参数（仅供高级调试；切勿乱加 --user-data-dir，
+                                      否则会启动一个全新空配置环境导致看起来“未登录”）
 ```
 
-Git Bash / Linux 用户也可直接下载 Release 中的 `SHA256SUMS-release.txt` 后执行 `sha256sum -c SHA256SUMS-release.txt` 批量校验。
+源码直接在仓库 [`external-plugin/`](external-plugin/) 目录，每一行都可以审查后再运行。解压后的文件也可与仓库 `external-plugin/` 下同名源码逐字节比对。
 
 ---
 
-## 七、许可证与免责声明
+## 四、常见问题 FAQ
 
-- 本项目的补丁修改与脚本采用 **MIT License**（见 [LICENSE](LICENSE)）。
-- 上游软件 Kimi Code 版权归 **Moonshot AI** 所有，同样基于 MIT License 开源。预编译安装包中包含上游第三方开源组件（Electron、node-pty 等），其版权与许可归各自权利人所有。
-- 本项目是**社区个人定制的非官方修改版**，与 Moonshot AI 官方无关。使用预编译版本或修改源码产生的任何问题与 Moonshot AI 官方无关，请勿将本定制版的问题直接反馈给官方仓库；欢迎在本仓库提 Issue 反馈。
+**Q1：Kimi Code 自带的 `/plugins install` 不能直接装它吗？**
+不能。官方 `kimi.plugin.json` 声明式插件机制只支持 `skills`、`agents`、`mcpServers`、`hooks`、`commands` 等能力，明确不支持往桌面输入框注入 UI 控件、监听 UI 空闲计时、回填编辑器并接管撤销。外挂式通过官方 Electron 自带的 Chromium 调试接口在页面层实现，因此既不用改官方文件，也跨版本通用。
 
-欢迎 Star、提 Issue 或 PR 改进！
+**Q2：为什么提示「未找到当前工作区」？**
+你在「新对话」页且还没选择任何项目目录。请先在左侧点开一个已有项目/会话（或点「添加项目」选好目录），再点「立即优化」。插件只读工作区，不会擅自帮你注册目录。
+
+**Q3：提示「未配置可用模型 / 鉴权未完成」或「模型回合执行失败」？**
+说明你当前官方客户端还没登录模型、没选模型，或模型服务/额度暂时不可用。请在官方界面正常登录并选好模型后重试。失败时**原文一字不动，临时会话也已彻底删除**。插件不会修改你的模型或登录配置。
+
+**Q4：为什么有时候等了 30 秒没自动触发？**
+正常保护机制在工作：你可能还在拼音选词中、切去了别的窗口（页面不可见）、刚自动优化过同一文本还没手动改过，或者你把「自动开」点成了「自动关」。这些情况下不自动触发是为了不打扰你、不浪费模型额度；随时可以点「立即优化」手动跑。
+
+**Q5：第一次运行时安全软件拦截 PowerShell 脚本？**
+zip 内全部是纯文本 `.ps1 / .js / .bat / .vbs`，没有可执行二进制、没有加壳混淆，源码就在仓库里可逐行对照。启动器只用系统自带 `powershell.exe` 和 .NET `ClientWebSocket` 连接本机 `127.0.0.1` 调试端口。如你的组织策略禁用了本地脚本，请在确认信任后按你自己的 PowerShell 策略运行 `launcher.ps1`。
+
+---
+
+## 五、测试与验证摘要（已在官方原版 1.7.2 与 1.8.0 实测）
+
+### 1. 官方文件零改动证据（SHA256 前后完全一致）
+
+测试全程直接运行从官方安装包原样解出的 `Kimi Code.exe`，仅以 `--user-data-dir` 和 `KIMI_CODE_HOME` 指向 F 盘隔离目录避免污染测试机个人配置：
+
+| 官方版本 | 官方 `resources/app.asar` SHA256（测试前 = 测试后） | 结果 |
+| --- | --- | --- |
+| 官方原版 **1.7.2** | `d7f4c28aece75e26ac78eb8492612fe5603084ee305eb22aa8bf404404c46241`（大小 26,956,642 字节） | **完全一致，未改动** |
+| 官方原版 **1.8.0**（上游当前最新 `kimi-code-desktop@1.8.0`） | `f10beae65acc6e72e4188c55369b9221f91aba858be4d52e8a884688aafce82f`（大小 27,119,937 字节） | **完全一致，未改动** |
+
+测试结束后两个客户端均通过 CDP `Browser.close` 优雅退出（退出码 `0`），守护进程响应 `stop.flag` 正常退出（退出码 `0`），系统无残留 `Kimi Code` 进程。
+
+### 2. 真实官方服务端链路（未 Mock，直接打真服务端）
+
+在官方原版页面内直接调用本机 `kimi_origin` 的 `/api/v1` 接口（鉴权由官方主进程自动注入，跨域预检由官方 CORS 放行）实测通过：
+
+- 真实 HTTP 状态记录：
+  - `POST /api/v1/sessions -> 200`
+  - `PUT /api/v1/sessions/{id}/prompts/{pid} -> 200`
+  - `POST /api/v1/sessions/{id}:wait -> 200`
+  - `OPTIONS /api/v1/sessions/{id}:cancel -> 204`、`POST ...:cancel -> 200`
+  - `POST /api/v1/sessions/{id}:delete -> 200`
+- 测试机未登录模型，因此回合结束 `last_turn_outcome` 为 `'failed'`：插件正确给出友好提示（「模型回合执行失败（可能是未登录/未配置模型、模型服务暂时不可用或额度限制）」）、**输入框草稿一字未变**、临时会话被 `:cancel` + `:delete` 清理。
+- 结束后回查 `GET /api/v1/sessions`：返回 **`total: 0`**，无任何「提示词优化」标题临时会话残留。
+
+### 3. 模型输出与完整交互回归（CDP Fetch Mock 模型回合）
+
+由于测试环境未登录模型、不消耗任何真实用户模型额度，模型回复内容由 CDP `Fetch` 域模拟返回（仅替换模型文本结果，会话管理以外的断言全部真实执行），**1.7.2 与 1.8.0 上均全部通过（`allPassed: true`）**：
+
+1. 启动器首次自动注入成功（版本 `2.0.0-external`）；
+2. 真实服务端临时会话全生命周期 HTTP 200 + 失败后原文不变 + 服务端 `total: 0` 零残留；
+3. `M1` 手动智能模式：代码块包裹 JSON 容错解析、忽略 `reasoning` 项只取助手正文、读取模型名正确、`permission_mode='manual'`、`callerKind='vscode'`、临时会话 `deleted=true`、回填后**未自动发送**；
+4. `M1` `Ctrl+Z` 按一次即撤销回原文；
+5. `M1` 点「还原」恢复原文且按钮随即隐藏；
+6. `M2` `append` 模式指令下发正确（含 `<user_draft>` 原文标签与补充模式特征）；
+7. `M2` `rewrite` 模式指令下发正确（重写模式特征）；
+8. `M3` 优化中按 `Esc` 取消：发送 `:cancel`、临时会话全部 `deleted`、草稿保持不变；
+9. `M3` 平时（非优化中）按 `Esc` 完全透传冒泡到页面监听器；
+10. `M4` 优化刚完成用户立即继续打字（无竞态窗口）：用户新文字完整保留、不被吞掉，「还原」按钮立即隐藏；
+11. `M5` 自动开关关闭/开启均生效；开启后空闲（测试设为 5s）自动触发并回填；额外再等 7 秒不重复触发（`submitsDuringExtra7sWait: 0`）；草稿仍在输入框未被发送；
+12. `neverAutoSent`：全部 prompt 提交 **100% 发往临时会话，发往非临时会话次数 = 0**；所有临时会话（8 个）最终 `deleted` 均为 `true`；
+13. `M6` 页面强制刷新（`Page.reload`）后守护 3 秒内自动检测丢失并补注入成功。
+
+---
+
+## 六、旧版存档（不推荐 · 会把客户端锁定在 1.7.2）
+
+> **再次警告**：本节所有产物都绑定官方 **1.7.2** 的程序文件或源码 commit。仅为存档与审查保留，**新用户与想跟随官方更新的用户请勿下载使用**。旧版 Release 页面也已加上同样的警告并附上了新的外挂包方便直接切换。
+
+### 1. 旧版包含什么（全部来自旧 Release `v1.7.2-promptopt.1`）
+
+- `KimiCode-PromptOptimizer-Plugin-1.7.2.zip`（约 18 MB 覆盖包）：替换 `resources/app.asar` + `resources/desktop-dist` 为带插件的 1.7.2 版本。
+- `KimiCode-1.7.2-win-x64.exe`（约 148 MB 定制安装包）与 `KimiCode-1.7.2-win-x64-portable.zip`（约 204 MB 免安装包）：本身就是 1.7.2 客户端。
+- `kimi-code-prompt-optimizer.patch` 与 `patches/`、`scripts/`、`plugin-overlay/`：源码补丁与一键构建脚本，基于官方 commit `33e51cc68f9a2ed4e019ea5d4fcd4088dc2abff7`（`v1.7.2`）。用它自行构建出来的客户端同样就是 1.7.2，不属于「跟随官方最新版」的方案。
+
+### 2. 如果你已经装过旧覆盖包 / 定制包，怎么干净切回官方最新版 + 外挂式？
+
+**情况 A：装的是 18 MB 覆盖包（`KimiCode-PromptOptimizer-Plugin-1.7.2.zip`）**
+
+1. **完全退出 Kimi Code**（包括右下角托盘图标 → 右键退出，确认任务管理器里没有 `Kimi Code`）。
+2. 用旧覆盖包里的 **`RESTORE-OFFICIAL.bat`** 还原（或用本仓库 [`plugin-overlay/RESTORE-OFFICIAL.bat`](plugin-overlay/RESTORE-OFFICIAL.bat) / `restore.ps1`）：
+   - 脚本会先严格校验备份 `resources/prompt-optimizer-backup/app.asar` 的 SHA256 等于官方 1.7.2 原版哈希 `d7f4c28a…46241` 才执行覆盖，恢复后自动删除备份目录；**登录态、历史会话与个人配置都不受影响**。
+   - 若提示找不到备份，也可以直接去官方渠道下载**官方最新版安装包**覆盖安装，同样会把 `app.asar` 等全部替换回官方原版。
+3. 打开官方 Kimi Code，让它正常升级到最新官方版（或直接用官方最新安装包覆盖安装），确认关于页版本号已是官方最新版本。
+4. 之后只用本 README 第一节的**外挂式 zip** 启动即可，再也不用碰任何覆盖包。
+
+**情况 B：装的是定制安装包 `KimiCode-1.7.2-win-x64.exe` 或用了免安装包**
+
+- 免安装包：直接退出并删除解压目录即可（它从未覆盖你的官方安装目录）。
+- 定制安装包：去官方渠道下载**官方最新版安装包**直接覆盖安装（个人登录与配置存在用户数据目录，常规覆盖安装不会清掉；重要会话如有顾虑可先备份用户数据目录）。装完确认版本号已不是 1.7.2，再使用外挂式即可。
+
+---
+
+## 七、SHA256 校验
+
+`KimiCode-PromptOptimizer-External.zip`：
+
+```text
+7e335b0dd0587537dac697eb648786a1bc591593705be71768467effe88e1aaa  KimiCode-PromptOptimizer-External.zip
+```
+
+Windows 校验命令（PowerShell 或 CMD 均可）：
+
+```text
+certutil -hashfile KimiCode-PromptOptimizer-External.zip SHA256
+```
+
+包内每个文件单独的 SHA256 见压缩包内的 `SHA256SUMS.txt`（解压后也可与仓库 `external-plugin/` 下同名源码逐字节比对）。
+
+## 八、仓库目录结构
+
+```text
+external-plugin/        ★ 当前唯一推荐：外挂式全部源码（launcher.ps1 / inject.js / bat / vbs / 使用说明.txt）
+docs/                   效果图（external-*.png 为外挂版真实截图，其余为早期旧版存档截图）
+plugin-overlay/         【存档·锁1.7.2】旧覆盖包安装与官方还原脚本（RESTORE-OFFICIAL.bat 仍可用于恢复官方文件）
+patches/                【存档·锁1.7.2】1.7.2 源码补丁
+scripts/                【存档·锁1.7.2】旧源码补丁应用/回滚与构建脚本
+README.md               本说明
+SHA256SUMS.txt          发布产物哈希清单
+```
+
+## 九、许可证与免责声明
+
+- 上游 Kimi Code 官方仓库为 MIT License（见 `LICENSE`）。
+- 本项目为第三方社区工具，与 Moonshot AI 官方无隶属关系。外挂式不修改官方文件、不分发官方二进制；官方客户端及其升级服务均归官方所有。

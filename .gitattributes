@@ -10,3 +10,9 @@ LICENSE text eol=lf
 *.exe binary
 *.zip binary
 *.ps1 text eol=crlf
+# External launcher package: keep exact line endings on checkout
+external-plugin/*.ps1 text eol=crlf
+external-plugin/*.bat text eol=crlf
+external-plugin/*.vbs text eol=crlf
+external-plugin/*.txt text eol=crlf
+external-plugin/*.js text eol=lf
