@@ -181,7 +181,7 @@ inject.js（运行在官方页面上下文内）
                                       否则会启动一个全新空配置环境导致看起来“未登录”）
 ```
 
-源码直接在仓库 [`external-plugin/`](external-plugin/) 目录，每一行都可以审查后再运行。解压后的文件也可与仓库 `external-plugin/` 下同名源码逐字节比对。
+源码直接在仓库 [`external-plugin/`](external-plugin/) 目录，每一行都可以审查后再运行。在 Windows 上 `git clone` 仓库后，`external-plugin/` 下的文件（CRLF 行尾）与 zip 内对应文件逐字节一致；若单独从网页下载 raw 单文件，git 可能统一输出 LF 行尾导致哈希略有差异（内容文本相同），属正常换行符行为，以 Release zip 附件校验为准。
 
 ---
 
@@ -292,7 +292,7 @@ Windows 校验命令（PowerShell 或 CMD 均可）：
 certutil -hashfile KimiCode-PromptOptimizer-External.zip SHA256
 ```
 
-包内每个文件单独的 SHA256 见压缩包内的 `SHA256SUMS.txt`（解压后也可与仓库 `external-plugin/` 下同名源码逐字节比对）。
+包内每个文件单独的 SHA256 见压缩包内的 `SHA256SUMS.txt`（对应 zip 内的 CRLF 字节内容；若单独下载 raw 文本为 LF 行尾，请按文本内容审查或直接校验 Release zip 整体哈希）。
 
 ## 八、仓库目录结构
 
